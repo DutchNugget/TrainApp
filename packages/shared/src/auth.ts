@@ -44,8 +44,28 @@ export const appleSignInRequestSchema = z.object({
   name: nameSchema,
 });
 
+// Account deletion. The user proves it's really them by signing in again,
+// in one of two ways; `method` says which, and decides what else must be sent.
+// A discriminated union: Zod reads `method` first, then checks the body against
+// the matching shape only. After checking `method`, TypeScript knows which fields exist.
+// authorizationCode is accepted but not used yet: Phase 7 uses it to revoke the
+// link with Apple, as Apple requires when an account is deleted.
+export const deleteAccountRequestSchema = z.discriminatedUnion('method', [
+  z.object({
+    method: z.literal('password'),
+    password: z.string().min(1, 'Password is required').max(128, 'Password must be at most 128 characters'),
+  }),
+  z.object({
+    method: z.literal('apple'),
+    identityToken: z.string().min(1).max(5000),
+    nonce: z.string().min(1).max(200),
+    authorizationCode: z.string().min(1).max(1000).optional(),
+  }),
+]);
+
 // TypeScript types worked out from the schemas, so the rules are written down only once.
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type RefreshRequest = z.infer<typeof refreshRequestSchema>;
 export type AppleSignInRequest = z.infer<typeof appleSignInRequestSchema>;
+export type DeleteAccountRequest = z.infer<typeof deleteAccountRequestSchema>;
